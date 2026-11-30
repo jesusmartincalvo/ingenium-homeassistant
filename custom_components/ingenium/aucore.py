@@ -50,8 +50,9 @@ class AucoreZone:
     def unique_id(self) -> str:
         return f"aucore_{self.address}_{self.output}"
 
-    def add_update_notify(self, cb: Callable[[], None]) -> None:
+    def add_update_notify(self, cb: Callable[[], None]) -> Callable[[], None]:
         self._listeners.append(cb)
+        return lambda: self._listeners.remove(cb)
 
     def update_notify(self) -> None:
         for cb in self._listeners:

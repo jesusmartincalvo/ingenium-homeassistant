@@ -150,7 +150,10 @@ class AucoreClimate(ClimateEntity):
         self._zone = zone
         self._attr_unique_id = f"{DOMAIN}.{zone.unique_id}"
         self._attr_name = f"Termostato {zone.label.replace('_', ' ')}"
-        zone.add_update_notify(self.async_schedule_update_ha_state)
+
+    async def async_added_to_hass(self) -> None:
+        # Register only once hass is attached; bus packages may arrive at any time.
+        self.async_on_remove(self._zone.add_update_notify(self.async_schedule_update_ha_state))
 
     @property
     def available(self) -> bool:
