@@ -1,3 +1,46 @@
+# Ingenium para Home Assistant — con termostatos AUCORE
+
+> **Fork no oficial** de [ingenium-SL/ingenium-homeassistant](https://github.com/ingenium-SL/ingenium-homeassistant) (v1.0.2).
+> Añade soporte para los **termostatos de las unidades de clima `COD_UNIT_AUCORE` (tipo 49)**, que la integración oficial descarta.
+> Petición al fabricante: [ingenium-SL/ingenium-homeassistant#1](https://github.com/ingenium-SL/ingenium-homeassistant/issues/1).
+
+## ¿Me sirve?
+
+Si con la integración oficial ves persianas y luces en Home Assistant pero **no los termostatos**, aunque en la app *Ingenium by Comelit* sí aparecen, probablemente tienes unidades de tipo 49. Para comprobarlo, abre en el navegador `http://<IP-de-tu-pasarela>:8000/Instal.dat`: el archivo tiene bloques de 8 líneas y, si la séptima línea de algún bloque es `49`, ese termostato es de este tipo.
+
+## Instalación (HACS)
+
+1. Si tienes instalada la integración **Ingenium** oficial, quítala primero: en HACS, *Ingenium* → ⋮ → *Eliminar*. Tu configuración se conserva.
+2. En HACS, ⋮ → **Repositorios personalizados** → añade `https://github.com/jesusmartincalvo/ingenium-homeassistant`, categoría **Integración**.
+3. Busca **Ingenium (con termostatos AUCORE)**, descárgalo y **reinicia Home Assistant**.
+4. Si no la tenías configurada: *Ajustes → Dispositivos y servicios → Añadir integración → Ingenium* e introduce la IP local de tu pasarela.
+
+Cada zona aparece como una entidad `climate` llamada **Termostato \<zona\>**. Tras reiniciar tardan hasta **~3 minutos** en dejar de salir como "no disponible": es lo que tarda la pasarela en consultar todas las zonas.
+
+## Qué hace
+
+| Acción | Soportado |
+|---|---|
+| Temperatura actual y consigna | ✅ |
+| Cambiar la consigna (pasos de 0,5 °C) | ✅ limitada a **17–26 °C** |
+| Encender / apagar | ✅ |
+| Modo calor / frío | ✅ |
+
+Los cambios hechos desde la app o desde la pared se ven en Home Assistant con hasta ~3 minutos de retraso. Las órdenes desde Home Assistant llegan al momento.
+
+## Avisos importantes
+
+- **Validado en una sola instalación.** El mapa de registros se obtuvo observando el bus mientras se usaba la app oficial; está documentado en [`aucore.py`](custom_components/ingenium/aucore.py). Otra instalación podría numerar las zonas de otra forma.
+- **La temperatura actual se calcula con una fórmula aproximada** (0,4 °C por paso). Coincide con la app entre 20 y 23 °C; fuera de ese rango podría desviarse algo.
+- **Prueba primero con una sola zona** y compara con la app antes de crear automatizaciones.
+- Sin garantía (licencia Apache-2.0). No es un producto de Ingenium ni de Comelit.
+
+¿Te funciona o no? Abre un [issue](https://github.com/jesusmartincalvo/ingenium-homeassistant/issues) con lo que ves en la app y en Home Assistant (sin contraseñas ni IPs públicas).
+
+---
+
+## Original README (upstream)
+
 # Ingenium Home Assistant Integration
 
 [![hacs_badge](https://img.shields.io/badge/HACS-Default-blue.svg)](https://github.com/hacs/integration)

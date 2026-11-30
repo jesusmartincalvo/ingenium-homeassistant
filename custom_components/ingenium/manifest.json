@@ -6,12 +6,12 @@
   ],
   "config_flow": true,
   "dependencies": [],
-  "documentation": "https://github.com/ingenium-SL/ingenium-homeassistant",
+  "documentation": "https://github.com/jesusmartincalvo/ingenium-homeassistant",
   "integration_type": "hub",
   "iot_class": "local_push",
-  "issue_tracker": "https://github.com/ingenium-SL/ingenium-homeassistant/issues",
+  "issue_tracker": "https://github.com/jesusmartincalvo/ingenium-homeassistant/issues",
   "requirements": [
     "ingeniumpy==0.8.15"
   ],
-  "version": "1.0.2"
+  "version": "1.0.2-aucore.1"
 }
