@@ -21,14 +21,15 @@ from ingeniumpy import IngeniumAPI
 from ingeniumpy.objects import Package
 
 SCENE_ADDRESS, SCENE_REGISTER = 253, 100
+GATEWAY = 0xFEFE  # 65278, polls and reports from the gateway itself
 RECORD, ACTIONS_AT, ENTRY = 1562, 26, 6
 DETECTOR_REGISTER = 1
 ARM_CONFIRM_TIMEOUT = 45  # s; the "ON" scene delay is ~20 s
 
 
 def parse_scenes(raw: bytes) -> dict[str, tuple[int, list[tuple[int, int, int, int]]]]:
-    """Name -> (index, [(address, command, data1, data2), ...])."""
-    scenes = {}
+    """Name -> (index, [(address, command, data1, data2), ...]). Repeated names map to None."""
+    scenes: dict = {}
     for i in range(len(raw) // RECORD):
         rec = raw[i * RECORD : (i + 1) * RECORD]
         if rec[0] == 0xFF:
@@ -40,7 +41,7 @@ def parse_scenes(raw: bytes) -> dict[str, tuple[int, list[tuple[int, int, int, i
             if e[:2] == b"\xff\xff":
                 break
             actions.append((e[0] | e[1] << 8, e[2], e[3], e[4]))
-        scenes[name] = (i, actions)
+        scenes[name] = None if name in scenes else (i, actions)
     return scenes
 
 
@@ -74,7 +75,8 @@ class PresenceDetectors:
             self._set_arming(p.data2 == self.scene_on)
             if p.data2 == self.scene_off:
                 self.armed = False
-        elif p.target in self.detectors and p.data1 == DETECTOR_REGISTER and p.source != SCENE_ADDRESS:
+        elif (p.target in self.detectors and p.data1 == DETECTOR_REGISTER
+              and p.source not in (SCENE_ADDRESS, GATEWAY, p.target)):  # observed: scene engine 19 -> detector
             self._set_arming(False)
             self.armed = p.data2 == 1
         else:
@@ -119,7 +121,7 @@ async def register(api: IngeniumAPI, host: str, session: aiohttp.ClientSession) 
     async with session.get(f"http://{host}:8000/Escenas.h", timeout=aiohttp.ClientTimeout(total=15)) as rsp:
         rsp.raise_for_status()
         scenes = parse_scenes(await rsp.read())
-    if "ON" not in scenes or "OFF" not in scenes:
+    if not scenes.get("ON") or not scenes.get("OFF"):  # missing or ambiguous (repeated name)
         return None
     on_idx, on_actions = scenes["ON"]
     detectors = tuple(a for a, cmd, d1, d2 in on_actions if cmd == 4 and d1 == DETECTOR_REGISTER and d2 == 1)

@@ -39,13 +39,13 @@ Si tu pasarela tiene escenas llamadas **`ON`** y **`OFF`** que activan detectore
 | Ver si están activos, también si lo cambias desde la app | ✅ |
 | Saber qué detector ha saltado | ❌ todavía no |
 
-Cómo funciona, observado en una sola instalación: la pasarela ejecuta la escena número N cuando se escribe en la dirección **253**, registro **100**, el valor **N** (su posición en `Escenas.h`). El número de `ON` y `OFF` y las direcciones de los detectores se leen de tu propio `Escenas.h`, así que no se ejecuta ninguna escena con otro nombre. Detalle en [`presence.py`](custom_components/ingenium/presence.py).
+Cómo funciona, observado en una sola instalación: la pasarela ejecuta la escena número N cuando se escribe en la dirección **253**, registro **100**, el valor **N** (su posición en `Escenas.h`). Si hay dos escenas con el mismo nombre, no se crea nada. El número de `ON` y `OFF` y las direcciones de los detectores se leen de tu propio `Escenas.h`, así que no se ejecuta ninguna escena con otro nombre. Detalle en [`presence.py`](custom_components/ingenium/presence.py).
 
 Si la escena no confirma la activación en 45 s, el estado pasa a desconocido. Tras reiniciar Home Assistant se muestra el último estado conocido hasta que la pasarela informe de un cambio.
 
 **Cuidado:** no lo expongas a asistentes de voz ni lo desactives con automatizaciones.
 
-> La versión `v1.0.2-aucore.2` asumía que las escenas 2 y 3 eran siempre las de la alarma. **No la uses:** actualiza a esta.
+> La versión `v1.0.2-aucore.2` asumía que las escenas 2 y 3 eran siempre las de la alarma. **No la uses:** actualiza a esta. Si la tenías instalada, borra la entidad antigua **Alarma intrusión** (quedará como no disponible) en *Ajustes → Entidades*.
 
 ## Avisos importantes
 
