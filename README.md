@@ -51,6 +51,11 @@ La opción de **intrusión** de la app (escenas `ActivaIntrusion` / `DesactivaIn
 
 > La versión `v1.0.2-aucore.2` asumía que las escenas 2 y 3 eran siempre las de la alarma. **No la uses:** actualiza a esta. Si la tenías instalada, borra la entidad antigua **Alarma intrusión** (quedará como no disponible) en *Ajustes → Entidades*.
 
+## Próximos pasos
+
+- **Identificar cada detector de presencia** (qué dirección corresponde a cada estancia) y **saber cuándo detecta movimiento**, para avisar al móvil o encender luces.
+- **Activar o desactivar cada detector por separado**, sin usar las escenas `ON` / `OFF`.
+
 ## Avisos importantes
 
 - **Validado en una sola instalación.** El mapa de registros se obtuvo observando el bus mientras se usaba la app oficial; está documentado en [`aucore.py`](custom_components/ingenium/aucore.py). Otra instalación podría numerar las zonas de otra forma.
