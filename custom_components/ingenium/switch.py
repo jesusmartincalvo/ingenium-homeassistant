@@ -11,7 +11,7 @@ from ingeniumpy import IngeniumAPI
 from ingeniumpy.objects import IngActuator, IngComponent
 
 from .const import DOMAIN
-from .intrusion import IntrusionScene
+from .presence import PresenceDetectors
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -35,23 +35,23 @@ async def async_setup_entry(
 
         entities.append(IngSwitch(obj, comp))
 
-    scene = hass.data[DOMAIN].get(f"{entry.entry_id}_intrusion")
-    if scene is not None:
-        entities.append(IntrusionSwitch(scene, entry.entry_id))
+    presence = hass.data[DOMAIN].get(f"{entry.entry_id}_presence")
+    if presence is not None:
+        entities.append(PresenceSwitch(presence, entry.entry_id))
 
     async_add_entities(entities)
 
 
-class IntrusionSwitch(SwitchEntity, RestoreEntity):
-    """Ingenium intrusion scene. On while arming (exit delay) or armed."""
+class PresenceSwitch(SwitchEntity, RestoreEntity):
+    """Ingenium presence detectors (scenes ON/OFF). On while the ON delay runs or when active."""
 
     _attr_should_poll = False
-    _attr_name = "Alarma intrusión"
-    _attr_icon = "mdi:shield-home"
+    _attr_name = "Detectores de presencia"
+    _attr_icon = "mdi:motion-sensor"
 
-    def __init__(self, scene: IntrusionScene, entry_id: str):
+    def __init__(self, scene: PresenceDetectors, entry_id: str):
         self._scene = scene
-        self._attr_unique_id = f"{DOMAIN}.{entry_id}.intrusion"
+        self._attr_unique_id = f"{DOMAIN}.{entry_id}.presence"
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
@@ -73,7 +73,7 @@ class IntrusionSwitch(SwitchEntity, RestoreEntity):
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        return {"arming": self._scene.arming, "zones_armed": self._scene.armed}
+        return {"activating": self._scene.arming, "detectors": list(self._scene.detectors)}
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         await self._set(True)
