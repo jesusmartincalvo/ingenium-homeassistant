@@ -30,7 +30,9 @@ Los cambios hechos desde la app o desde la pared se ven en Home Assistant con ha
 
 ## Detectores de presencia (escenas `ON` / `OFF`)
 
-Si tu pasarela tiene escenas llamadas **`ON`** y **`OFF`** que activan detectores, aparece un interruptor **Detectores de presencia**. Puedes ver tus escenas en `http://<IP-de-tu-pasarela>:8000/Escenas.h`.
+Si tu pasarela tiene escenas llamadas **`ON`** y **`OFF`** que activan detectores, aparece un interruptor **Detectores de presencia**.
+
+> **Comprobado en una sola casa.** Lo básico para activar y desactivar los detectores está incluido, pero según cómo esté conectado el detector de presencia en tu instalación puede que haya que ajustarlo. Si no te funciona, abre un issue con lo que ves. Puedes ver tus escenas en `http://<IP-de-tu-pasarela>:8000/Escenas.h`.
 
 | Acción | Soportado |
 |---|---|
@@ -44,6 +46,8 @@ Cómo funciona, observado en una sola instalación: la pasarela ejecuta la escen
 Si la escena no confirma la activación en 45 s, el estado pasa a desconocido. Tras reiniciar Home Assistant se muestra el último estado conocido hasta que la pasarela informe de un cambio.
 
 **Cuidado:** no lo expongas a asistentes de voz ni lo desactives con automatizaciones.
+
+La opción de **intrusión** de la app (escenas `ActivaIntrusion` / `DesactivaIntrusion`) no está incluida: en la casa donde se probó la app la intenta armar, pero el módulo no responde, y parece una función que requiere hardware adicional de Ingenium.
 
 > La versión `v1.0.2-aucore.2` asumía que las escenas 2 y 3 eran siempre las de la alarma. **No la uses:** actualiza a esta. Si la tenías instalada, borra la entidad antigua **Alarma intrusión** (quedará como no disponible) en *Ajustes → Entidades*.
 
