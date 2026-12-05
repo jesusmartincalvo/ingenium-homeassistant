@@ -74,8 +74,16 @@ class IntrusionScene:
     def _arm_unconfirmed(self) -> None:
         self._arm_timer = None
         if self.arming:
-            self.arming, self.armed = False, None
+            # Already armed: the unit may not rewrite the zones, keep it. Otherwise unknown.
+            self.arming = False
+            if self.armed is not True:
+                self.armed = None
             self.update_notify()
+
+    def cancel_timer(self) -> None:
+        if self._arm_timer is not None:
+            self._arm_timer.cancel()
+            self._arm_timer = None
 
     async def set_armed(self, arm: bool) -> None:
         ws = getattr(self.api.connection, "_ws_resp", None)

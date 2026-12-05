@@ -56,6 +56,7 @@ class IntrusionSwitch(SwitchEntity, RestoreEntity):
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
         self.async_on_remove(self._scene.add_update_notify(self.async_schedule_update_ha_state))
+        self.async_on_remove(self._scene.cancel_timer)
         last = await self.async_get_last_state()
         if self._scene.armed is None and last is not None and last.state in ("on", "off"):
             self._scene.armed = last.state == "on"
