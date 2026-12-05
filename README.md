@@ -1,4 +1,4 @@
-# Ingenium para Home Assistant — con termostatos AUCORE
+# Ingenium para Home Assistant — con termostatos AUCORE y alarma de intrusión
 
 > **Fork no oficial** de [ingenium-SL/ingenium-homeassistant](https://github.com/ingenium-SL/ingenium-homeassistant) (v1.0.2).
 > Añade soporte para los **termostatos de las unidades de clima `COD_UNIT_AUCORE` (tipo 49)**, que la integración oficial descarta.
@@ -27,6 +27,23 @@ Cada zona aparece como una entidad `climate` llamada **Termostato \<zona\>**. Tr
 | Modo calor / frío | ✅ |
 
 Los cambios hechos desde la app o desde la pared se ven en Home Assistant con hasta ~3 minutos de retraso. Las órdenes desde Home Assistant llegan al momento.
+
+## Alarma de intrusión (escenas `ActivaIntrusion` / `DesactivaIntrusion`)
+
+Si tu pasarela tiene esas escenas (las ves en `http://<IP-de-tu-pasarela>:8000/Escenas.h`), aparece un interruptor **Alarma intrusión**:
+
+| Acción | Soportado |
+|---|---|
+| Activar la alarma (con el retardo de salida de ~20 s) | ✅ |
+| Desactivarla | ✅ |
+| Ver si está activada, también si la cambias desde la app | ✅ |
+| Saber qué detector ha saltado | ❌ todavía no |
+
+Si la central no confirma el armado en 45 s, el estado pasa a desconocido. Tras reiniciar Home Assistant se muestra el último estado conocido hasta que la pasarela informe de un cambio.
+
+Cómo funciona, observado en una sola instalación: la pasarela escribe en la dirección **253**, registro **100** (`2` activa, `3` desactiva) y la central de seguridad (**19**) arma o desarma las zonas **9, 10 y 11**. Si tu instalación usa otras direcciones, el interruptor no funcionará: abre un issue. Detalle en [`intrusion.py`](custom_components/ingenium/intrusion.py).
+
+**Cuidado:** no la expongas a asistentes de voz ni la desactives con automatizaciones.
 
 ## Avisos importantes
 
