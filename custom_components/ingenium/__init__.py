@@ -10,6 +10,7 @@ from homeassistant.helpers.typing import ConfigType
 from ingeniumpy import IngeniumAPI
 
 from .aucore import discover_zones
+from .intrusion import register as register_intrusion
 from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
@@ -39,6 +40,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         _LOGGER.exception("Ingenium AUCORE: zone discovery failed")
         zones = []
     hass.data[DOMAIN][f"{entry.entry_id}_aucore"] = zones
+    try:
+        scene = await register_intrusion(api, entry.data[CONF_HOST], async_get_clientsession(hass))
+    except Exception:  # noqa: BLE001 - optional, never block the rest
+        _LOGGER.exception("Ingenium intrusion scene: detection failed")
+        scene = None
+    hass.data[DOMAIN][f"{entry.entry_id}_intrusion"] = scene
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
@@ -54,6 +61,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if unload_ok:
         hass.data[DOMAIN].pop(entry.entry_id)
         hass.data[DOMAIN].pop(f"{entry.entry_id}_aucore", None)
+        hass.data[DOMAIN].pop(f"{entry.entry_id}_intrusion", None)
 
     await api.close()
 

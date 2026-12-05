@@ -4,11 +4,13 @@ from typing import Any
 from homeassistant.components.switch import SwitchDeviceClass, SwitchEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.restore_state import RestoreEntity
 
 from ingeniumpy import IngeniumAPI
 from ingeniumpy.objects import IngActuator, IngComponent
 
 from .const import DOMAIN
+from .intrusion import IntrusionScene
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -32,7 +34,50 @@ async def async_setup_entry(
 
         entities.append(IngSwitch(obj, comp))
 
+    scene = hass.data[DOMAIN].get(f"{entry.entry_id}_intrusion")
+    if scene is not None:
+        entities.append(IntrusionSwitch(scene, entry.entry_id))
+
     async_add_entities(entities)
+
+
+class IntrusionSwitch(SwitchEntity, RestoreEntity):
+    """Ingenium intrusion scene. On while arming (exit delay) or armed."""
+
+    _attr_should_poll = False
+    _attr_name = "Alarma intrusión"
+    _attr_icon = "mdi:shield-home"
+
+    def __init__(self, scene: IntrusionScene, entry_id: str):
+        self._scene = scene
+        self._attr_unique_id = f"{DOMAIN}.{entry_id}.intrusion"
+        scene.add_update_notify(self.async_schedule_update_ha_state)
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        last = await self.async_get_last_state()
+        if self._scene.armed is None and last is not None and last.state in ("on", "off"):
+            self._scene.armed = last.state == "on"
+
+    @property
+    def is_on(self) -> bool | None:
+        if self._scene.arming:
+            return True
+        return self._scene.armed
+
+    @property
+    def assumed_state(self) -> bool:
+        return self._scene.armed is None and not self._scene.arming
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return {"arming": self._scene.arming, "zones_armed": self._scene.armed}
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        await self._scene.set_armed(True)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        await self._scene.set_armed(False)
 
 
 class IngSwitch(SwitchEntity):
