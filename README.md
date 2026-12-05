@@ -1,4 +1,4 @@
-# Ingenium para Home Assistant — con termostatos AUCORE y alarma de intrusión
+# Ingenium para Home Assistant — con termostatos AUCORE y detectores de presencia
 
 > **Fork no oficial** de [ingenium-SL/ingenium-homeassistant](https://github.com/ingenium-SL/ingenium-homeassistant) (v1.0.2).
 > Añade soporte para los **termostatos de las unidades de clima `COD_UNIT_AUCORE` (tipo 49)**, que la integración oficial descarta.
@@ -28,22 +28,24 @@ Cada zona aparece como una entidad `climate` llamada **Termostato \<zona\>**. Tr
 
 Los cambios hechos desde la app o desde la pared se ven en Home Assistant con hasta ~3 minutos de retraso. Las órdenes desde Home Assistant llegan al momento.
 
-## Alarma de intrusión (escenas `ActivaIntrusion` / `DesactivaIntrusion`)
+## Detectores de presencia (escenas `ON` / `OFF`)
 
-Si tu pasarela tiene esas escenas (las ves en `http://<IP-de-tu-pasarela>:8000/Escenas.h`), aparece un interruptor **Alarma intrusión**:
+Si tu pasarela tiene escenas llamadas **`ON`** y **`OFF`** que activan detectores, aparece un interruptor **Detectores de presencia**. Puedes ver tus escenas en `http://<IP-de-tu-pasarela>:8000/Escenas.h`.
 
 | Acción | Soportado |
 |---|---|
-| Activar la alarma (con el retardo de salida de ~20 s) | ✅ |
-| Desactivarla | ✅ |
-| Ver si está activada, también si la cambias desde la app | ✅ |
+| Activar (con el retardo que tenga la escena `ON`) | ✅ |
+| Desactivar | ✅ |
+| Ver si están activos, también si lo cambias desde la app | ✅ |
 | Saber qué detector ha saltado | ❌ todavía no |
 
-Si la central no confirma el armado en 45 s, el estado pasa a desconocido. Tras reiniciar Home Assistant se muestra el último estado conocido hasta que la pasarela informe de un cambio.
+Cómo funciona, observado en una sola instalación: la pasarela ejecuta la escena número N cuando se escribe en la dirección **253**, registro **100**, el valor **N** (su posición en `Escenas.h`). Si hay dos escenas con el mismo nombre, no se crea nada. El número de `ON` y `OFF` y las direcciones de los detectores se leen de tu propio `Escenas.h`, así que no se ejecuta ninguna escena con otro nombre. Detalle en [`presence.py`](custom_components/ingenium/presence.py).
 
-Cómo funciona, observado en una sola instalación: la pasarela escribe en la dirección **253**, registro **100** (`2` activa, `3` desactiva) y la central de seguridad (**19**) arma o desarma las zonas **9, 10 y 11**. Si tu instalación usa otras direcciones, el interruptor no funcionará: abre un issue. Detalle en [`intrusion.py`](custom_components/ingenium/intrusion.py).
+Si la escena no confirma la activación en 45 s, el estado pasa a desconocido. Tras reiniciar Home Assistant se muestra el último estado conocido hasta que la pasarela informe de un cambio.
 
-**Cuidado:** no la expongas a asistentes de voz ni la desactives con automatizaciones.
+**Cuidado:** no lo expongas a asistentes de voz ni lo desactives con automatizaciones.
+
+> La versión `v1.0.2-aucore.2` asumía que las escenas 2 y 3 eran siempre las de la alarma. **No la uses:** actualiza a esta. Si la tenías instalada, borra la entidad antigua **Alarma intrusión** (quedará como no disponible) en *Ajustes → Entidades*.
 
 ## Avisos importantes
 
