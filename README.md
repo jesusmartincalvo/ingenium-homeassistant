@@ -39,6 +39,8 @@ Si tu pasarela tiene esas escenas (las ves en `http://<IP-de-tu-pasarela>:8000/E
 | Ver si está activada, también si la cambias desde la app | ✅ |
 | Saber qué detector ha saltado | ❌ todavía no |
 
+Si la central no confirma el armado en 45 s, el estado pasa a desconocido. Tras reiniciar Home Assistant se muestra el último estado conocido hasta que la pasarela informe de un cambio.
+
 Cómo funciona, observado en una sola instalación: la pasarela escribe en la dirección **253**, registro **100** (`2` activa, `3` desactiva) y la central de seguridad (**19**) arma o desarma las zonas **9, 10 y 11**. Si tu instalación usa otras direcciones, el interruptor no funcionará: abre un issue. Detalle en [`intrusion.py`](custom_components/ingenium/intrusion.py).
 
 **Cuidado:** no la expongas a asistentes de voz ni la desactives con automatizaciones.

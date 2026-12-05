@@ -12,6 +12,8 @@ from __future__ import annotations
 
 from typing import Callable
 
+import asyncio
+
 import aiohttp
 
 from ingeniumpy import IngeniumAPI
@@ -20,6 +22,7 @@ from ingeniumpy.objects import Package
 SCENE_ADDRESS, SCENE_REGISTER = 253, 100
 ARM, DISARM = 2, 3
 SECURITY_UNIT, ZONES, ZONE_REGISTER = 19, (9, 10, 11), 1
+ARM_CONFIRM_TIMEOUT = 45  # s; exit delay observed ~20 s
 
 
 class IntrusionScene:
@@ -33,6 +36,7 @@ class IntrusionScene:
         self.arming = False  # scene requested, exit delay running
         self.components = [self]
         self._listeners: list[Callable[[], None]] = []
+        self._arm_timer: asyncio.TimerHandle | None = None
 
     def add_update_notify(self, cb: Callable[[], None]) -> Callable[[], None]:
         self._listeners.append(cb)
@@ -47,20 +51,39 @@ class IntrusionScene:
             return False
         if p.target == SCENE_ADDRESS and p.data1 == SCENE_REGISTER and p.data2 in (ARM, DISARM):
             old = (self.armed, self.arming)
-            self.arming = p.data2 == ARM
+            self._set_arming(p.data2 == ARM)
             if p.data2 == DISARM:
                 self.armed = False
             return old != (self.armed, self.arming)
         if p.source == SECURITY_UNIT and p.target in ZONES and p.data1 == ZONE_REGISTER:
             old = (self.armed, self.arming)
-            self.armed, self.arming = p.data2 == 1, False
+            self._set_arming(False)
+            self.armed = p.data2 == 1
             return old != (self.armed, self.arming)
         return False
 
+    def _set_arming(self, arming: bool) -> None:
+        """While arming, wait for the zones; if they never confirm, fall back to unknown."""
+        self.arming = arming
+        if self._arm_timer is not None:
+            self._arm_timer.cancel()
+            self._arm_timer = None
+        if arming:
+            self._arm_timer = asyncio.get_running_loop().call_later(ARM_CONFIRM_TIMEOUT, self._arm_unconfirmed)
+
+    def _arm_unconfirmed(self) -> None:
+        self._arm_timer = None
+        if self.arming:
+            self.arming, self.armed = False, None
+            self.update_notify()
+
     async def set_armed(self, arm: bool) -> None:
+        ws = getattr(self.api.connection, "_ws_resp", None)
+        if ws is None or ws.closed:  # ingeniumpy drops packages silently when disconnected
+            raise ConnectionError("Ingenium gateway not connected")
         await self.api.send(Package(0xFFFF, SCENE_ADDRESS, 4, SCENE_REGISTER, ARM if arm else DISARM))
         # Our own writes are not echoed back to this connection: reflect them at once.
-        self.arming = arm
+        self._set_arming(arm)
         if not arm:
             self.armed = False
         self.update_notify()
