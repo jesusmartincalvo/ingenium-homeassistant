@@ -39,11 +39,16 @@ Si tu pasarela tiene escenas llamadas **`ON`** y **`OFF`** que activan detectore
 | Activar (con el retardo que tenga la escena `ON`) | ✅ |
 | Desactivar | ✅ |
 | Ver si están activos, también si lo cambias desde la app | ✅ |
-| Saber qué detector ha saltado | ❌ todavía no |
+| Saber qué detector ha saltado | ✅ un `binary_sensor` de movimiento por cada dirección de la escena `ON` |
 
-Cómo funciona, observado en una sola instalación: la pasarela ejecuta la escena número N cuando se escribe en la dirección **253**, registro **100**, el valor **N** (su posición en `Escenas.h`). Si hay dos escenas con el mismo nombre, no se crea nada. El número de `ON` y `OFF` y las direcciones de los detectores se leen de tu propio `Escenas.h`, así que no se ejecuta ninguna escena con otro nombre. Detalle en [`presence.py`](custom_components/ingenium/presence.py).
+Cómo funciona, observado en una sola instalación: la pasarela ejecuta la escena número N cuando se escribe en la dirección **253**, registro **100**, el valor **N** (su posición en `Escenas.h`). Si hay dos escenas con el mismo nombre, no se crea nada. El número de `ON` y `OFF` y las direcciones de los detectores se leen de tu propio `Escenas.h`, así que no se ejecuta ninguna escena con otro nombre.
 
-Si la escena no confirma la activación en 45 s, el estado pasa a desconocido. Tras reiniciar Home Assistant se muestra el último estado conocido hasta que la pasarela informe de un cambio.
+Además, por cada dirección de detector de la escena `ON` se crea un sensor binario de movimiento (**`Detector de presencia <dirección>`**, clase `motion`) que escucha el registro **2** (`1` = movimiento / `0` = despejado). Cuando salta, el detector envía la alerta a la pasarela (`dirección -> 253`, registro **10**), que se cruza con `/Alarmas.dat` (si existe en la pasarela) para rellenar los atributos `alarm_id` y `alarm_name` de la entidad; así puedes identificar qué estancia corresponde a cada dirección y renombrarla o asignarle área en Home Assistant. Detalle en [`presence.py`](custom_components/ingenium/presence.py) y [`binary_sensor.py`](custom_components/ingenium/binary_sensor.py).
+
+**Limitaciones reales comprobadas:**
+- Con el interruptor desactivado (`OFF`), los detectores no emiten tráfico de movimiento en el bus.
+- Mientras están armados —tanto con la escena `ON` como armando un detector concreto con escritura directa en el registro `1 = 1`—, cualquier detección dispara también la notificación nativa de Ingenium (no existe un modo «silencioso» para usar los detectores en automatizaciones cotidianas sin avisos de alarma).
+- Si la escena `ON` no confirma la activación en 45 s, el estado pasa a desconocido. Al pasar a `OFF`, todos los sensores de movimiento vuelven a `off`. Tras reiniciar Home Assistant se muestra el último estado conocido del interruptor hasta que la pasarela informe de un cambio.
 
 **Cuidado:** no lo expongas a asistentes de voz ni lo desactives con automatizaciones.
 
@@ -51,10 +56,10 @@ La opción de **intrusión** de la app (escenas `ActivaIntrusion` / `DesactivaIn
 
 > La versión `v1.0.2-aucore.2` asumía que las escenas 2 y 3 eran siempre las de la alarma. **No la uses:** actualiza a esta. Si la tenías instalada, borra la entidad antigua **Alarma intrusión** (quedará como no disponible) en *Ajustes → Entidades*.
 
-## Próximos pasos
+## Estado y límites conocidos
 
-- **Identificar cada detector de presencia** (qué dirección corresponde a cada estancia) y **saber cuándo detecta movimiento**, para avisar al móvil o encender luces.
-- **Activar o desactivar cada detector por separado**, sin usar las escenas `ON` / `OFF`.
+- **Ya soportado en `v1.0.2-aucore.4`:** detección individual por `binary_sensor` (`reg 2 = 1/0`) e identificación automática de nombre desde `/Alarmas.dat` vía `alarm_id` / `alarm_name`.
+- **Confirmado no silencioso:** armar un detector individual directo (`reg 1 = 1`) también dispara avisos nativos de Ingenium; queda fuera del interruptor estándar porque desincroniza el estado respecto a `ON` / `OFF`.
 
 ## Avisos importantes
 

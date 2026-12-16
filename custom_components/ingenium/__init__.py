@@ -17,7 +17,7 @@ _LOGGER = logging.getLogger(__name__)
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
-PLATFORMS = ["switch", "cover", "sensor", "light", "climate"]
+PLATFORMS = ["switch", "binary_sensor", "cover", "sensor", "light", "climate"]
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
